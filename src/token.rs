@@ -5,7 +5,7 @@ use std::fmt::Display;
 pub mod delimiters {
     use std::fmt::Display;
 
-    #[derive(Debug, Clone)]
+    #[derive(Debug, PartialEq)]
     pub enum Delimiter {
         Comma,
         Semicolon,
@@ -14,6 +14,7 @@ pub mod delimiters {
         Lbrace,
         Rbrace,
     }
+
 
     impl Display for Delimiter {
         fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -41,7 +42,7 @@ pub mod operators {
     use std::fmt::Display;
 
 
-    #[derive(Debug, Clone)]
+    #[derive(Debug, PartialEq)]
     pub enum Operator {
         Assign,
         Plus,
@@ -71,7 +72,7 @@ pub mod operators {
 
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum Token {
 
     // identifiers + literals
@@ -85,18 +86,6 @@ pub enum Token {
     Delimiters(delimiters::Delimiter), // ,;(){}
 }
 
-impl PartialEq for Token {
-    fn eq(&self, other: &Self) -> bool {
-        match (self, other) {
-            (Self::Identifier(l0), Self::Identifier(r0)) => l0 == r0,
-            (Self::Integer(l0), Self::Integer(r0)) => l0 == r0,
-            (Self::Operator(l0), Self::Operator(r0)) => l0.to_string() == r0.to_string(),
-            (Self::Keyword(l0), Self::Keyword(r0)) => l0 == r0,
-            (Self::Delimiters(l0), Self::Delimiters(r0)) => l0.to_string() == r0.to_string(),
-            _ => false,
-        }
-    }
-}
 
 impl Display for Token {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
