@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+
 use crate::token::Token;
 
 type Result<T> = std::result::Result<T, &'static str>;
@@ -9,16 +10,21 @@ fn add(a: i32, b: i32) -> i32 {
 }
 
 struct Lexer {
-    input: String
+    input: String,
+    position: i32, // current position in input (points to current char)
+    read_position: i32, // current reading position in input (after current char)
+    ch: char // current char under examination
 }
 
 impl Lexer {
     fn new(input: String) -> Lexer {
-        Lexer{input}
+        //TODO!:
+        Lexer{input, position: 0, read_position: 0, ch: 'a'}
     }
 
+
     fn next_token(&self) -> Result<Token> {
-        todo!()
+        Ok(Token::Integer(4))
     }
 }
 
