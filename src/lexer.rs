@@ -3,28 +3,42 @@
 
 use crate::token::Token;
 
-type Result<T> = std::result::Result<T, &'static str>;
+type Result<T> = std::result::Result<T, String>;
 
 fn add(a: i32, b: i32) -> i32 {
     a+b
 }
 
-struct Lexer {
-    input: String,
-    position: i32, // current position in input (points to current char)
-    read_position: i32, // current reading position in input (after current char)
+struct Lexer<'a> {
+    input: &'a str,
+    position: usize, // current position in input (points to current char)
     ch: char // current char under examination
 }
 
-impl Lexer {
-    fn new(input: String) -> Lexer {
-        //TODO!:
-        Lexer{input, position: 0, read_position: 0, ch: 'a'}
+impl<'a> Lexer<'a> {
+    fn new(input: &'a str) -> Lexer<'a> {
+        Lexer{
+            input,
+            position: 0,
+            ch: input.chars().next().expect("cannot create lexer from empty input")
+        }
     }
 
+    fn read_char(&mut self) -> Result<()> {
+        self.ch = if self.input.chars().skip(self.position + 1).peekable().peek().is_some() {
+            self.position += 1;
+            dbg!(self.input.chars().nth(self.position).ok_or("reading next char")?)
+        } else {
+                0 as char // NUL (nothing more to read)
+            };
+        Ok(())
+    }
 
-    fn next_token(&self) -> Result<Token> {
-        Ok(Token::Integer(4))
+    fn next_token(&mut self) -> Result<Token> {
+        let tok = Token::try_from(self.ch)?;
+        self.read_char()?;
+        Ok(tok)
+        // Ok(Token::Integer(4))
     }
 }
 
@@ -59,11 +73,29 @@ mod tests {
             Token::Delimiters(SEMICOLON),
         ];
 
-        let lex = Lexer::new(input.into());
+        let mut lex = Lexer::new(input);
 
         for test in tests {
             let tok = lex.next_token().unwrap();
             assert_eq!(tok, test);
         }
+    }
+
+    #[test]
+    fn read_char() {
+        let input = "hello";
+        let mut lex = Lexer::new(input);
+        println!("char: {}", lex.ch);
+        lex.read_char().unwrap();
+        assert_eq!(lex.ch, 'e');
+        lex.read_char().unwrap();
+        assert_eq!(lex.ch, 'l');
+        lex.read_char().unwrap();
+        assert_eq!(lex.ch, 'l');
+        lex.read_char().unwrap();
+        assert_eq!(lex.ch, 'o');
+        lex.read_char().unwrap();
+        assert_eq!(lex.ch, 0 as char);
+
     }
 }

@@ -3,7 +3,7 @@
 use std::fmt::Display;
 
 pub mod delimiters {
-    use std::fmt::Display;
+    use std::{fmt::Display};
 
     #[derive(Debug, PartialEq)]
     pub enum Delimiter {
@@ -28,6 +28,7 @@ pub mod delimiters {
             }
         }
     }
+
 
     pub const COMMA: Delimiter = Delimiter::Comma;
     pub const SEMICOLON: Delimiter = Delimiter::Semicolon;
@@ -95,6 +96,30 @@ impl Display for Token {
             Token::Operator(o) => write!(f, "Operator({})", o),
             Token::Keyword(k) => write!(f, "Keyword({})", k),
             Token::Delimiters(d) => write!(f, "Delimiter({})", d),
+        }
+    }
+}
+
+impl TryFrom<char> for Token {
+    type Error = String;
+
+    fn try_from(c: char) -> Result<Self, Self::Error> {
+        match c {
+            // delimiters
+            ',' => Ok(Token::Delimiters(delimiters::COMMA)),
+            ';' => Ok(Token::Delimiters(delimiters::SEMICOLON)),
+            '(' => Ok(Token::Delimiters(delimiters::LPAREN)),
+            ')' => Ok(Token::Delimiters(delimiters::RPAREN)),
+            '{' => Ok(Token::Delimiters(delimiters::LBRACE)),
+            '}' => Ok(Token::Delimiters(delimiters::RBRACE)),
+
+            // operators
+            '+' => Ok(Token::Operator(operators::PLUS)),
+            '-' => Ok(Token::Operator(operators::MIN)),
+            '*' => Ok(Token::Operator(operators::MUL)),
+            '/' => Ok(Token::Operator(operators::DIV)),
+            '=' => Ok(Token::Operator(operators::ASSIGN)),
+            _ => Err(format!("not a delimiter `{}'", c))
         }
     }
 }
