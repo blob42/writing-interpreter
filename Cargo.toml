@@ -2,5 +2,13 @@
 name = "writing-interpreter"
 version = "0.1.0"
 edition = "2024"
+default-run = "ch1"
+
+[[bin]]
+name = "ch1"
+path = "src/chapters/ch1.rs"
 
 [dependencies]
+
+[dev-dependencies]
+rstest = "0.25.0"
