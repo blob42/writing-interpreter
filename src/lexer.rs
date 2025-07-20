@@ -1,7 +1,9 @@
 #![allow(dead_code)]
 
 
-use crate::token::Token;
+
+
+use crate::token::{Token, TokenKind};
 
 type Result<T> = std::result::Result<T, String>;
 
@@ -27,7 +29,7 @@ impl<'a> Lexer<'a> {
     fn read_char(&mut self) -> Result<()> {
         self.ch = if self.input.chars().skip(self.position + 1).peekable().peek().is_some() {
             self.position += 1;
-            dbg!(self.input.chars().nth(self.position).ok_or("reading next char")?)
+            self.input.chars().nth(self.position).ok_or(format!("reading next char at pos: {}", self.position))?
         } else {
                 0 as char // NUL (nothing more to read)
             };
@@ -35,16 +37,17 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_token(&mut self) -> Result<Token> {
-        let tok = Token::try_from(self.ch)?;
-        self.read_char()?;
-        Ok(tok)
+
+        // self.read_char()?;
+        Err("lol".into())
         // Ok(Token::Integer(4))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::token::{delimiters::*, operators::*, Token};
+    use crate::token::{TokenKind};
+    use indoc::indoc;
 
     use super::*;
     use rstest::*;
@@ -60,25 +63,47 @@ mod tests {
 
     // test next_token
     #[test]
-    fn next_token() {
+    fn next_token_base() {
         let input = "=+(){},;";
-        let tests: Vec<Token> = vec![
-            Token::Operator(ASSIGN),
-            Token::Operator(PLUS),
-            Token::Delimiters(LPAREN),
-            Token::Delimiters(RPAREN),
-            Token::Delimiters(LBRACE),
-            Token::Delimiters(RBRACE),
-            Token::Delimiters(COMMA),
-            Token::Delimiters(SEMICOLON),
+        let tests: Vec<TokenKind> = vec![
+            TokenKind::OpAssign,
+            TokenKind::OpPlus,
+            TokenKind::DelLparen,
+            TokenKind::DelRparen,
+            TokenKind::DelLbrace,
+            TokenKind::DelRbrace,
+            TokenKind::DelComma,
+            TokenKind::DelSemicolon,
+            TokenKind::EOF,
         ];
 
-        let mut lex = Lexer::new(input);
+        let mut lexer = Lexer::new(input);
 
         for test in tests {
-            let tok = lex.next_token().unwrap();
-            assert_eq!(tok, test);
+            let tok = lexer.next_token().unwrap();
+            assert_eq!(tok.kind, test);
         }
+    }
+
+    // #[test]
+    fn next_token_2(){
+        let input = indoc!{"
+
+        let five = 5;
+        let ten = 10;
+        
+        let add = fn(x, y) {
+            x + y;
+        }
+        
+        let result = add(five, ten);
+
+        "};
+
+        let mut lexer = Lexer::new(input);
+        // let tests: Vec<TokenKind> = vec![
+        //     TokenKind::LET
+        // ]
     }
 
     #[test]

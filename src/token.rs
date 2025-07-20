@@ -2,103 +2,51 @@
 
 use std::fmt::Display;
 
-pub mod delimiters {
-    use std::{fmt::Display};
-
-    #[derive(Debug, PartialEq)]
-    pub enum Delimiter {
-        Comma,
-        Semicolon,
-        Lparen,
-        Rparen,
-        Lbrace,
-        Rbrace,
-    }
-
-
-    impl Display for Delimiter {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match self {
-                Delimiter::Comma => write!(f, ","),
-                Delimiter::Semicolon => write!(f, ";"),
-                Delimiter::Lparen => write!(f, "("),
-                Delimiter::Rparen => write!(f, ")"),
-                Delimiter::Lbrace => write!(f, "{{"),
-                Delimiter::Rbrace => write!(f, "}}"),
-            }
-        }
-    }
-
-
-    pub const COMMA: Delimiter = Delimiter::Comma;
-    pub const SEMICOLON: Delimiter = Delimiter::Semicolon;
-    pub const LPAREN: Delimiter = Delimiter::Lparen;
-    pub const RPAREN: Delimiter = Delimiter::Rparen;
-    pub const LBRACE: Delimiter = Delimiter::Lbrace;
-    pub const RBRACE: Delimiter = Delimiter::Rbrace;
-}
-
-
-pub mod operators {
-    use std::fmt::Display;
-
-
-    #[derive(Debug, PartialEq)]
-    pub enum Operator {
-        Assign,
-        Plus,
-        Minus,
-        Mul,
-        Div
-    }
-
-    impl Display for Operator {
-        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            match self {
-                Operator::Assign => write!(f, "="),
-                Operator::Plus => write!(f, "+"),
-                Operator::Minus => write!(f, "-"),
-                Operator::Mul => write!(f, "*"),
-                Operator::Div => write!(f, "/"),
-            }
-
-        }
-    }
-
-    pub const ASSIGN:  Operator = Operator::Assign;
-    pub const PLUS:  Operator = Operator::Plus;
-    pub const MIN:  Operator = Operator::Minus;
-    pub const DIV:  Operator = Operator::Mul;
-    pub const MUL: Operator = Operator::Div;
-
-}
 
 #[derive(Debug, PartialEq)]
-pub enum Token {
+pub enum TokenKind {
 
     // identifiers + literals
     Identifier(String), //add, foobar, x, y ...
     Integer(i32), // 123455
 
-    Operator(operators::Operator), // = + - / ...
+    // operators
+    OpAssign,
+    OpPlus,
+    OpMinus,
+    OpMul,
+    OpDiv,
 
-    Keyword(String), // let, fun ...
+    // Keyword(String), // let, fun ...
 
-    Delimiters(delimiters::Delimiter), // ,;(){}
+    DelComma,
+    DelSemicolon,
+    DelLparen,
+    DelRparen,
+    DelLbrace,
+    DelRbrace,
+
+    EOF, // NUL
+}
+
+#[derive(PartialEq, Debug)]
+pub struct Token {
+    pub kind: TokenKind,
+    pub literal: String
 }
 
 
-impl Display for Token {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Token::Identifier(i) => write!(f, "Identifier({})", i),
-            Token::Integer(i) => write!(f, "Integer({})", i),
-            Token::Operator(o) => write!(f, "Operator({})", o),
-            Token::Keyword(k) => write!(f, "Keyword({})", k),
-            Token::Delimiters(d) => write!(f, "Delimiter({})", d),
-        }
-    }
-}
+// impl Display for TokenKind {
+//     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+//         match self {
+//             TokenKind::Identifier(i) => write!(f, "Identifier({})", i),
+//             TokenKind::Integer(i) => write!(f, "Integer({})", i),
+//             TokenKind::Operator(o) => write!(f, "Operator({})", o),
+//             TokenKind::Keyword(k) => write!(f, "Keyword({})", k),
+//             TokenKind::Delimiters(d) => write!(f, "Delimiter({})", d),
+//         }
+//     }
+// }
 
 impl TryFrom<char> for Token {
     type Error = String;
@@ -106,19 +54,19 @@ impl TryFrom<char> for Token {
     fn try_from(c: char) -> Result<Self, Self::Error> {
         match c {
             // delimiters
-            ',' => Ok(Token::Delimiters(delimiters::COMMA)),
-            ';' => Ok(Token::Delimiters(delimiters::SEMICOLON)),
-            '(' => Ok(Token::Delimiters(delimiters::LPAREN)),
-            ')' => Ok(Token::Delimiters(delimiters::RPAREN)),
-            '{' => Ok(Token::Delimiters(delimiters::LBRACE)),
-            '}' => Ok(Token::Delimiters(delimiters::RBRACE)),
+            ',' => Ok(TokenKind::Delimiters(delimiters::COMMA)),
+            ';' => Ok(TokenKind::Delimiters(delimiters::SEMICOLON)),
+            '(' => Ok(TokenKind::Delimiters(delimiters::LPAREN)),
+            ')' => Ok(TokenKind::Delimiters(delimiters::RPAREN)),
+            '{' => Ok(TokenKind::Delimiters(delimiters::LBRACE)),
+            '}' => Ok(TokenKind::Delimiters(delimiters::RBRACE)),
 
             // operators
-            '+' => Ok(Token::Operator(operators::PLUS)),
-            '-' => Ok(Token::Operator(operators::MIN)),
-            '*' => Ok(Token::Operator(operators::MUL)),
-            '/' => Ok(Token::Operator(operators::DIV)),
-            '=' => Ok(Token::Operator(operators::ASSIGN)),
+            '+' => Ok(TokenKind::Operator(operators::PLUS)),
+            '-' => Ok(TokenKind::Operator(operators::MIN)),
+            '*' => Ok(TokenKind::Operator(operators::MUL)),
+            '/' => Ok(TokenKind::Operator(operators::DIV)),
+            '=' => Ok(TokenKind::Operator(operators::ASSIGN)),
             _ => Err(format!("not a delimiter `{}'", c))
         }
     }

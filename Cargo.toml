@@ -11,4 +11,5 @@ path = "src/chapters/ch1.rs"
 [dependencies]
 
 [dev-dependencies]
+indoc = "2.0.6"
 rstest = "0.25.0"
