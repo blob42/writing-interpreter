@@ -11,14 +11,14 @@ fn add(a: i32, b: i32) -> i32 {
     a+b
 }
 
-struct Lexer<'a> {
+pub struct Lexer<'a> {
     input: &'a str,
     position: usize, // current position in input (points to current char)
     ch: char // current char under examination
 }
 
 impl<'a> Lexer<'a> {
-    fn new(input: &'a str) -> Lexer<'a> {
+    pub fn new(input: &'a str) -> Lexer<'a> {
         Lexer{
             input,
             position: 0,
@@ -26,26 +26,57 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    fn char_ahead(&self) -> bool {
+        self.input.chars()
+            .skip(self.position + 1)
+            .peekable()
+            .peek()
+            .is_some()
+    }
+
+    // look ahead and read one char
+    // cursor to the current char being read
     fn read_char(&mut self) -> Result<()> {
-        self.ch = if self.input.chars().skip(self.position + 1).peekable().peek().is_some() {
+        self.ch = if self.char_ahead() {
             self.position += 1;
-            self.input.chars().nth(self.position).ok_or(format!("reading next char at pos: {}", self.position))?
+            self.input.chars().nth(self.position)
+                .ok_or(format!("reading next char at pos: {}", self.position))?
         } else {
                 0 as char // EOF (nothing more to read)
             };
         Ok(())
     }
 
-    fn get_literal(&self, position: usize, size: usize) -> &'a str {
+    fn swallow_space(&mut self) {
+        if self.ch == '\0'{
+            return;
+        }
+        if let Some((idx, ch)) = self.input.get(self.position..)
+            .unwrap().chars().enumerate().find(|(_, c)| !c.is_whitespace()){
+            self.ch = ch;
+            self.position += idx;
+        } else {
+            // we reached EOF
+            self.ch = '\0';
+        }
+    }
+
+
+    pub fn get_literal(&self, position: usize, size: usize) -> &'a str {
         self.input.get(position..position+size).unwrap()
     }
 
-    fn next_token(&mut self) -> Result<Token> {
+    pub fn next_token(&mut self) -> Result<Token> {
 
+        // swallow space while keeping track of position
+        self.swallow_space();
+        // dbg!(self.ch);
+        // dbg!(self.position);
 
         // parse token from char
         let position = self.position;
-        let token = match dbg!(self.ch) {
+
+        let token = match self.ch {
             // delimiters
             ',' => Token{
                 kind: TokenKind::DelComma,
@@ -110,16 +141,24 @@ impl<'a> Lexer<'a> {
                 size: 0,
             },
             _ => Token{
-                kind: TokenKind::Forbidden,
+                kind: TokenKind::Unknown,
                 position,
                 size: 0
             }
         };
 
-        // TODO: skip whitespace until reaching first char
+        // if let TokenKind::Forbidden = token.kind {
+        //     return Err(format!(
+        //         "forbidden token `{}' at col:{} `{}'",
+        //         self.ch,
+        //         token.position,
+        //         self.input.get(token.position..).unwrap()
+        //     ))
+        // }
+
+        // read next char
         self.read_char()?;
         assert!(self.position>0, "wrong lexer cursor position");
-
         Ok(token)
     }
 }
@@ -168,6 +207,35 @@ mod tests {
             assert_eq!(literal, test.1);
         }
     }
+
+    #[test]
+    fn next_token_skip_space() {
+        let input = "  =+()  {},; ";
+        let tests: Vec<(Token                  , &str)> = vec![
+            (Token { kind: TokenKind::OpAssign     , position: 2    , size: 1 } , "=") ,
+            (Token { kind: TokenKind::OpPlus       , position: 3    , size: 1 } , "+") ,
+            (Token { kind: TokenKind::DelLparen    , position: 4    , size: 1 } , "(") ,
+            (Token { kind: TokenKind::DelRparen    , position: 5    , size: 1 } , ")") ,
+            (Token { kind: TokenKind::DelLbrace    , position: 8    , size: 1 } , "{") ,
+            (Token { kind: TokenKind::DelRbrace    , position: 9    , size: 1 } , "}") ,
+            (Token { kind: TokenKind::DelComma     , position: 10    , size: 1 } , ",") ,
+            (Token { kind: TokenKind::DelSemicolon , position: 11    , size: 1 } , ";") ,
+            (Token { kind: TokenKind::EOF          , position: 12    , size: 0 } , "")  ,
+        ];
+
+        let mut lexer = Lexer::new(input);
+
+        for test in tests {
+            let tok = lexer.next_token().unwrap();
+            let literal = lexer.get_literal(tok.position,tok.size);
+            // dbg!(literal);
+            // dbg!(test.1);
+            assert_eq!(tok.kind, test.0.kind);
+            assert_eq!(tok.position, test.0.position);
+            assert_eq!(literal, test.1);
+        }
+    }
+
 
     // #[test]
     // fn next_token_2(){

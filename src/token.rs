@@ -26,7 +26,7 @@ pub enum TokenKind {
     DelLbrace,
     DelRbrace,
 
-    Forbidden,
+    Unknown,
     EOF, // NUL Token
 }
 
