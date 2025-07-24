@@ -12,12 +12,11 @@
 - Define tokens the lexter will output (to parser)
 */
 
-use writing_interpreter::token::{operators, TokenKind};
-
 
 fn main() {
-    let i = TokenKind::Integer(1);
-    let o = TokenKind::Operator(operators::DIV);
-    println!("Hello, world! {:?}", i);
-    println!("Hello, world! {}", o);
+    // let i = TokenKind::Integer(1);
+    // let o = TokenKind::Operator(operators::DIV);
+    // println!("Hello, world! {:?}", i);
+    // println!("Hello, world! {}", o);
+    println!("hello world");
 }

@@ -31,16 +31,96 @@ impl<'a> Lexer<'a> {
             self.position += 1;
             self.input.chars().nth(self.position).ok_or(format!("reading next char at pos: {}", self.position))?
         } else {
-                0 as char // NUL (nothing more to read)
+                0 as char // EOF (nothing more to read)
             };
         Ok(())
     }
 
+    fn get_literal(&self, position: usize, size: usize) -> &'a str {
+        self.input.get(position..position+size).unwrap()
+    }
+
     fn next_token(&mut self) -> Result<Token> {
 
-        // self.read_char()?;
-        Err("lol".into())
-        // Ok(Token::Integer(4))
+
+        // parse token from char
+        let position = self.position;
+        let token = match dbg!(self.ch) {
+            // delimiters
+            ',' => Token{
+                kind: TokenKind::DelComma,
+                position,
+                size:1,
+            },
+            ';' => Token{
+                kind: TokenKind::DelSemicolon,
+                position,
+                size:1,
+            },
+            '(' => Token{
+                kind: TokenKind::DelLparen,
+                position,
+                size: 1,
+            },
+            ')' => Token{
+                kind: TokenKind::DelRparen,
+                position,
+                size: 1,
+            },
+            '{' => Token{
+                kind: TokenKind::DelLbrace,
+                position,
+                size: 1,
+            },
+            '}' => Token{
+                kind: TokenKind::DelRbrace,
+                position,
+                size: 1,
+            },
+
+            // operators
+            '+' => Token{
+                kind: TokenKind::OpPlus,
+                position,
+                size: 1,
+            },
+            '-' => Token{
+                kind: TokenKind::OpMinus,
+                position,
+                size: 1,
+            },
+            '*' => Token{
+                kind: TokenKind::OpMul,
+                position,
+                size: 1,
+            },
+            '/' => Token{
+                kind: TokenKind::OpDiv,
+                position,
+                size: 1,
+            },
+            '=' => Token{
+                kind: TokenKind::OpAssign,
+                position,
+                size: 1,
+            },
+            '\0' => Token{
+                kind: TokenKind::EOF,
+                position,
+                size: 0,
+            },
+            _ => Token{
+                kind: TokenKind::Forbidden,
+                position,
+                size: 0
+            }
+        };
+
+        // TODO: skip whitespace until reaching first char
+        self.read_char()?;
+        assert!(self.position>0, "wrong lexer cursor position");
+
+        Ok(token)
     }
 }
 
@@ -65,52 +145,57 @@ mod tests {
     #[test]
     fn next_token_base() {
         let input = "=+(){},;";
-        let tests: Vec<TokenKind> = vec![
-            TokenKind::OpAssign,
-            TokenKind::OpPlus,
-            TokenKind::DelLparen,
-            TokenKind::DelRparen,
-            TokenKind::DelLbrace,
-            TokenKind::DelRbrace,
-            TokenKind::DelComma,
-            TokenKind::DelSemicolon,
-            TokenKind::EOF,
+        let tests: Vec<(Token, &str)> = vec![
+            (Token { kind: TokenKind::OpAssign, position: 0, size: 1 }, "="),
+            (Token { kind: TokenKind::OpPlus, position: 1, size: 1 }, "+"),
+            (Token { kind: TokenKind::DelLparen, position: 2, size: 1 }, "("),
+            (Token { kind: TokenKind::DelRparen, position: 3, size: 1 }, ")"),
+            (Token { kind: TokenKind::DelLbrace, position: 4, size: 1 }, "{"),
+            (Token { kind: TokenKind::DelRbrace, position: 5, size: 1 }, "}"),
+            (Token { kind: TokenKind::DelComma, position: 6, size: 1 }, ","),
+            (Token { kind: TokenKind::DelSemicolon, position: 7, size: 1 }, ";"),
+            (Token { kind: TokenKind::EOF, position: 7, size: 0 }, ""),
         ];
 
         let mut lexer = Lexer::new(input);
 
         for test in tests {
             let tok = lexer.next_token().unwrap();
-            assert_eq!(tok.kind, test);
+            eprintln!("{}", tok.position);
+            let literal = lexer.get_literal(tok.position,tok.size);
+            assert_eq!(tok.kind, test.0.kind);
+            assert_eq!(tok.position, test.0.position);
+            assert_eq!(literal, test.1);
         }
     }
 
     // #[test]
-    fn next_token_2(){
-        let input = indoc!{"
-
-        let five = 5;
-        let ten = 10;
-        
-        let add = fn(x, y) {
-            x + y;
-        }
-        
-        let result = add(five, ten);
-
-        "};
-
-        let mut lexer = Lexer::new(input);
-        // let tests: Vec<TokenKind> = vec![
-        //     TokenKind::LET
-        // ]
-    }
+    // fn next_token_2(){
+    //     let input = indoc!{"
+    //
+    //     let five = 5;
+    //     let ten = 10;
+    //     
+    //     let add = fn(x, y) {
+    //         x + y;
+    //     }
+    //     
+    //     let result = add(five, ten);
+    //
+    //     "};
+    //
+    //     let mut lexer = Lexer::new(input);
+    //     // let tests: Vec<TokenKind> = vec![
+    //     //     TokenKind::LET
+    //     // ]
+    // }
 
     #[test]
     fn read_char() {
         let input = "hello";
         let mut lex = Lexer::new(input);
         println!("char: {}", lex.ch);
+        assert_eq!(lex.ch, 'h');
         lex.read_char().unwrap();
         assert_eq!(lex.ch, 'e');
         lex.read_char().unwrap();
