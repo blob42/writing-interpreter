@@ -14,6 +14,7 @@ fn add(a: i32, b: i32) -> i32 {
 pub struct Lexer<'a> {
     input: &'a str,
     position: usize, // current position in input (points to current char)
+    line: usize,
     ch: char // current char under examination
 }
 
@@ -22,6 +23,7 @@ impl<'a> Lexer<'a> {
         Lexer{
             input,
             position: 0,
+            line: 0,
             ch: input.chars().next().expect("cannot create lexer from empty input")
         }
     }
@@ -48,11 +50,13 @@ impl<'a> Lexer<'a> {
     }
 
     fn swallow_space(&mut self) {
+
+        // we are already at EOF
         if self.ch == '\0'{
             return;
         }
         if let Some((idx, ch)) = self.input.get(self.position..)
-            .unwrap().chars().enumerate().find(|(_, c)| !c.is_whitespace()){
+            .unwrap().chars().enumerate().find(|(_, c)| !(c.is_whitespace() && *c != '\n')){
             self.ch = ch;
             self.position += idx;
         } else {
@@ -68,10 +72,10 @@ impl<'a> Lexer<'a> {
 
     pub fn next_token(&mut self) -> Result<Token> {
 
-        // swallow space while keeping track of position
+        // swallow space and advance cursor
         self.swallow_space();
-        // dbg!(self.ch);
-        // dbg!(self.position);
+        dbg!(self.ch);
+        dbg!(self.position);
 
         // parse token from char
         let position = self.position;
@@ -135,6 +139,14 @@ impl<'a> Lexer<'a> {
                 position,
                 size: 1,
             },
+            '\n' => {
+                self.line +=1 ;
+                Token{
+                    kind: TokenKind::LineBreak,
+                    position,
+                    size:1
+                }
+            },
             '\0' => Token{
                 kind: TokenKind::EOF,
                 position,
@@ -143,7 +155,7 @@ impl<'a> Lexer<'a> {
             _ => Token{
                 kind: TokenKind::Unknown,
                 position,
-                size: 0
+                size: 1
             }
         };
 
@@ -237,26 +249,30 @@ mod tests {
     }
 
 
-    // #[test]
-    // fn next_token_2(){
-    //     let input = indoc!{"
-    //
-    //     let five = 5;
-    //     let ten = 10;
-    //     
-    //     let add = fn(x, y) {
-    //         x + y;
-    //     }
-    //     
-    //     let result = add(five, ten);
-    //
-    //     "};
-    //
-    //     let mut lexer = Lexer::new(input);
-    //     // let tests: Vec<TokenKind> = vec![
-    //     //     TokenKind::LET
-    //     // ]
-    // }
+    #[test]
+    fn next_token_2(){
+        let input = indoc!{"
+
+        let five = 5;
+        let ten = 10;
+        
+        let add = fn(x, y) {
+            x + y;
+        }
+        
+        let result = add(five, ten);
+
+        "};
+
+        let mut lexer = Lexer::new(input);
+        lexer.next_token().unwrap();
+        let tok = lexer.next_token().unwrap();
+        dbg!(tok);
+        todo!("book p17")
+        // let tests: Vec<TokenKind> = vec![
+        //     TokenKind::LET
+        // ]
+    }
 
     #[test]
     fn read_char() {
